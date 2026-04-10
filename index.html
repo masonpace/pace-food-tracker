@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pace Food Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #F1F5F9;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 40px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgb(15 23 42 / 0.08), 0 8px 24px rgb(15 23 42 / 0.06);
+      padding: 24px;
+      align-self: flex-start;
+    }
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 0.875rem;
+      color: #64748b;
+      margin-bottom: 20px;
+    }
+    .form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      font: inherit;
+      font-size: 0.9375rem;
+      outline: none;
+    }
+    .input:focus { border-color: #94a3b8; }
+    .btn-add {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      background: #0f172a;
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .btn-add:hover { background: #1e293b; }
+    .list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .empty {
+      color: #94a3b8;
+      font-size: 0.875rem;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-radius: 10px;
+      font-size: 0.9375rem;
+      color: #334155;
+    }
+    .btn-remove {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .btn-remove:hover { color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Pace Food Tracker</h1>
+    <p class="subtitle">Log what you eat — stored in this browser only.</p>
+
+    <form class="form" id="form">
+      <input class="input" id="input" type="text" placeholder="e.g. oatmeal, coffee…" autocomplete="off" />
+      <button class="btn-add" type="submit">Add</button>
+    </form>
+
+    <ul class="list" id="list"></ul>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'pace-food-tracker-entries';
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { return []; }
+    }
+
+    function save(entries) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    let entries = load();
+
+    function render() {
+      const list = document.getElementById('list');
+      if (entries.length === 0) {
+        list.innerHTML = '<li class="empty">No entries yet.</li>';
+        return;
+      }
+      list.innerHTML = entries.map(item => `
+        <li class="item">
+          <span>${item.label.replace(/</g, '&lt;')}</span>
+          <button class="btn-remove" data-id="${item.id}" type="button">Remove</button>
+        </li>
+      `).join('');
+    }
+
+    document.getElementById('form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('input');
+      const t = input.value.trim();
+      if (!t) return;
+      entries = [{ id: crypto.randomUUID(), label: t, at: Date.now() }, ...entries];
+      save(entries);
+      render();
+      input.value = '';
+    });
+
+    document.getElementById('list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-id]');
+      if (!btn) return;
+      entries = entries.filter(x => x.id !== btn.dataset.id);
+      save(entries);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
